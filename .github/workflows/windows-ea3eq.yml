@@ -58,6 +58,9 @@ jobs:
           Start-Sleep -Seconds 3
           reg query 'HKCR\TypeLib\{4FE359C5-A58F-459D-BE95-CA559FB4F270}' /s
           if ($LASTEXITCODE -ne 0) { throw "La TypeLib de OmniRig no quedo registrada" }
+          # OmniRig es de 32 bits y solo registra "win32"; el dumpcpp de 64 bits busca "win64"
+          reg add 'HKCR\TypeLib\{4FE359C5-A58F-459D-BE95-CA559FB4F270}\1.0\0\win64' /ve /d $omni /f
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo crear la clave win64" }
 
       - name: Comprobar OmniRig con dumpcpp (como hara CMake)
         run: |
