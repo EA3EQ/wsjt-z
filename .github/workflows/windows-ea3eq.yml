@@ -1,0 +1,89 @@
+# Compila WSJT-Z para Windows (64 bits) con el cambio "Auto continuo" de EA3EQ.
+# Se ejecuta en los servidores de GitHub: pestana Actions -> "Windows EA3EQ" -> Run workflow.
+# Resultado: un ZIP portable (no instala nada ni toca el WSJT-Z instalado).
+name: Windows EA3EQ
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ ea3eq-autocont ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            zip
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-gcc-fortran
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-pkgconf
+            mingw-w64-x86_64-qt5-base
+            mingw-w64-x86_64-qt5-serialport
+            mingw-w64-x86_64-qt5-multimedia
+            mingw-w64-x86_64-qt5-tools
+            mingw-w64-x86_64-qt5-websockets
+            mingw-w64-x86_64-qt5-activeqt
+            mingw-w64-x86_64-qt5-translations
+            mingw-w64-x86_64-fftw
+            mingw-w64-x86_64-boost
+            mingw-w64-x86_64-hamlib
+            mingw-w64-x86_64-libusb
+
+      - name: Configurar
+        run: >-
+          cmake -G Ninja -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_INSTALL_PREFIX="$PWD/out/WSJT-Z-EA3EQ"
+          -DWSJT_GENERATE_DOCS=OFF
+          -DWSJT_SKIP_MANPAGES=ON
+          -DWSJT_BUILD_UTILS=OFF
+
+      - name: Compilar
+        run: cmake --build build -j 4
+
+      - name: Instalar en carpeta portable
+        run: cmake --install build
+
+      - name: Anadir Qt y DLL de MSYS2
+        run: |
+          set -e
+          B=out/WSJT-Z-EA3EQ/bin
+          windeployqt --release --no-compiler-runtime --no-translations "$B/wsjtx.exe" || true
+          # copiar todas las DLL de MinGW que necesiten los .exe
+          for exe in "$B"/*.exe; do
+            ldd "$exe" | awk '/mingw64/ {print $3}' | while read -r dll; do cp -n "$dll" "$B/" ; done
+          done
+          for dll in "$B"/*.dll; do
+            ldd "$dll" | awk '/mingw64/ {print $3}' | while read -r d; do cp -n "$d" "$B/" ; done
+          done
+          ls "$B"
+
+      - name: Leeme
+        run: |
+          cat > out/WSJT-Z-EA3EQ/LEEME-EA3EQ.txt <<'TXT'
+          WSJT-Z con "Auto continuo" (EA3EQ). Version portable: no se instala.
+          Arranque: bin\wsjtx.exe
+          Usa la MISMA configuracion que tu WSJT-Z instalado.
+          Para volver al original: cierra este y abre el WSJT-Z de siempre.
+          Codigo fuente y cambio: rama ea3eq-autocont de este repositorio (GPLv3).
+          TXT
+
+      - name: ZIP
+        run: cd out && zip -r -9 WSJT-Z-EA3EQ-win64.zip WSJT-Z-EA3EQ
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WSJT-Z-EA3EQ-win64
+          path: out/WSJT-Z-EA3EQ-win64.zip

@@ -382,6 +382,10 @@ private slots:
     void logSlots();
     void execCmd(QString cmd);
     bool setFreeFreq();
+    // EA3EQ: Auto continuo
+    void addContSlot(int freq);
+    bool isContSlotFree(int f);
+    void contFreeFreqCheck();
     bool isSlotFree(int f);
     void addSlot(int freq);
     void on_pb_FreeFreq_clicked();
@@ -755,6 +759,11 @@ private:
   SpecOp  m_specOp;
   // Z
   bool    m_autoTXFreq=false;
+  // EA3EQ: Auto continuo - slots ocupados por estaciones que NO nos llaman,
+  // indicativos que nos han llamado y DX al que ya hemos transmitido
+  QList<QVector<int>> m_contSlots;
+  QStringList m_contCalledUs;
+  QString m_contLockCall;
   bool    m_beeped=false;
   QString m_lastCall;
   int	  m_lastX = -1;

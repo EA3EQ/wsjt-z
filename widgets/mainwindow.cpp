@@ -1746,6 +1746,7 @@ void MainWindow::writeSettings()
 
   // Misc tab
   m_settings->setValue ("autoModeSwitchEnabled", ui->cb_autoModeSwitch->isChecked());
+  m_settings->setValue ("freeFreqContinuous", ui->cbFreeFreqCont->isChecked()); // EA3EQ
   m_settings->setValue ("autoCQAlternateEvenOdd", ui->cbAutoCQAlternateEvenOdd->isChecked());
   m_settings->setValue ("smartModeSwitchEnabled", m_smartModeSwitch);
   m_settings->setValue ("autoCQCount", ui->sb_autoCQCount->value ());
@@ -1988,6 +1989,7 @@ void MainWindow::readSettings()
   ui->cb_filtering->setChecked(m_settings->value("filter_enabled", true).toBool());
   // Misc tab
   ui->cb_autoModeSwitch->setChecked(m_settings->value("autoModeSwitchEnabled", false).toBool());
+  ui->cbFreeFreqCont->setChecked(m_settings->value("freeFreqContinuous", false).toBool()); // EA3EQ
   ui->pb_ModeChangeNow->setVisible(ui->cb_autoModeSwitch->isChecked());
   ui->cbAutoCQAlternateEvenOdd->setChecked(m_settings->value("autoCQAlternateEvenOdd", false).toBool());
   m_smartModeSwitch = m_settings->value("smartModeSwitchEnabled", false).toBool();
@@ -5690,6 +5692,19 @@ void MainWindow::readFromStdout()                             //readFromStdout
               decodedtext.string().contains(m_baseCall+" ") or
               decodedtext.string().contains(" <" + my_call + "> ");
 
+      // EA3EQ Auto continuo: quien nos llama no "ocupa" nuestra frecuencia
+      if (for_us) {
+        QString contCall, contGrid;
+        decodedtext.deCallAndGrid(/*out*/contCall, contGrid);
+        contCall = contCall.trimmed ().toUpper ();
+        if (!contCall.isEmpty () && !m_contCalledUs.contains (contCall)) {
+          m_contCalledUs.append (contCall);
+          while (m_contCalledUs.size () > 20) m_contCalledUs.removeFirst ();
+        }
+      } else {
+        addContSlot(decodedtext.frequencyOffset());
+      }
+
       if(m_mode=="FT8" and SpecOp::FOX == m_specOp and
          (decodedtext.string().contains("R+") or decodedtext.string().contains("R-"))) {
         auto for_us  = decodedtext.string().contains(" " + my_call + " ") or
@@ -7128,6 +7143,10 @@ void MainWindow::guiUpdate()
       default: break;             // determined elsewhere
     }
     m_transmitting = true;
+    {   // EA3EQ Auto continuo: desde la 1a TX a este DX, la frecuencia queda fija
+      QString const contDx = ui->dxCallEntry->text ().trimmed ().toUpper ();
+      if (!contDx.isEmpty ()) m_contLockCall = contDx;
+    }
     transmitDisplay (true);
     statusUpdate ();
   }
@@ -15609,6 +15628,9 @@ void MainWindow::switchBand(int row) {
         busySlots.clear();
         // Keep one current-cycle vector so addSlot() cannot index an empty container.
         busySlots.prepend(QVector<int>());
+        m_contSlots.clear ();          // EA3EQ Auto continuo
+        m_contCalledUs.clear ();
+        m_contLockCall.clear ();
         on_btn_clearIgnore_clicked();
         if (m_config.autoTune()) {
             ui->tuneButton->setChecked (true);
@@ -15843,10 +15865,14 @@ void MainWindow::ZProcess ()
         }
     }
 
+    contFreeFreqCheck();              // EA3EQ Auto continuo (antes de rotar)
+
     int numVectors = 3;
     //logSlots();
     if (busySlots.size() >= numVectors) busySlots.removeLast();
     busySlots.prepend(QVector<int>());
+    if (m_contSlots.size() >= numVectors) m_contSlots.removeLast();   // EA3EQ
+    m_contSlots.prepend(QVector<int>());
 
 
     m_maxDistance = 0 ;
@@ -16221,6 +16247,53 @@ bool MainWindow::isSlotFree(int f) {
     return true;
 }
 
+
+// ---------------------------------------------------------------- EA3EQ Auto continuo
+void MainWindow::addContSlot(int freq) {
+  if (m_contSlots.isEmpty ()) m_contSlots.prepend (QVector<int> ());
+  m_contSlots[0].prepend (freq);
+}
+
+bool MainWindow::isContSlotFree(int f) {
+  int const width = (m_mode == "FT2") ? 160 : (m_mode == "FT4") ? 80 : 50;
+  for (auto const& v : m_contSlots) {
+    for (int slotFreq : v) {
+      if (!(slotFreq > f + width || slotFreq < f - width)) return false;
+    }
+  }
+  return true;
+}
+
+// Se llama al final de cada periodo (ZProcess, nunca transmitiendo). Reglas:
+//  - DX Call vacio (CQ o escuchando): si una estacion que NO nos llama esta en
+//    nuestra frecuencia de TX, ir al hueco libre mas cercano (setFreeFreq).
+//  - DX Call con indicativo: solo antes de la 1a transmision a esa estacion (caceria).
+//    Desde la 1a TX, o si esa estacion nos ha llamado, la frecuencia queda fija
+//    hasta que el QSO acaba (DX Call se vacia o cambia).
+void MainWindow::contFreeFreqCheck() {
+  if (!ui->cbFreeFreqCont->isChecked () || m_transmitting) return;
+  if (m_mode != "FT8" && m_mode != "FT4" && m_mode != "FT2") return;
+  if (busySlots.size () < 2 || m_contSlots.size () < 1) return;     // pocos datos aun
+  QString const dx = ui->dxCallEntry->text ().trimmed ().toUpper ();
+  if (!dx.isEmpty ()) {
+    if (dx == m_contLockCall) {
+      if (m_zdebug) log ("AutoCont: fija (ya transmitido a " + dx + ")");
+      return;
+    }
+    if (m_contCalledUs.contains (dx)) {
+      if (m_zdebug) log ("AutoCont: fija (" + dx + " nos llama)");
+      return;
+    }
+  } else {
+    m_contLockCall.clear ();                                        // QSO terminado
+  }
+  int const cur = ui->TxFreqSpinBox->value ();
+  if (isContSlotFree (cur)) return;                                 // nadie nos pisa
+  if (setFreeFreq ()) {
+    if (m_zdebug) log ("AutoCont: pisada en " + QString::number (cur) + " -> "
+                       + QString::number (ui->TxFreqSpinBox->value ()));
+  }
+}
 
 void MainWindow::on_pb_FreeFreq_clicked() {
     setFreeFreq();
