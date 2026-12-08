@@ -114,6 +114,8 @@ jobs:
           cmake -G Ninja -B build
           -DCMAKE_PREFIX_PATH="$HAMLIB_PREFIX"
           -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_CXX_FLAGS_RELEASE="-O3 -DNDEBUG -Wno-error"
+          -DCMAKE_C_FLAGS_RELEASE="-O3 -DNDEBUG -Wno-error"
           -DCMAKE_INSTALL_PREFIX="$PWD/out/WSJT-Z-EA3EQ"
           -DWSJT_GENERATE_DOCS=OFF
           -DWSJT_SKIP_MANPAGES=ON
