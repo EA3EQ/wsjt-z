@@ -40,7 +40,7 @@ jobs:
           pacman -S --needed --noconfirm \
             $P-qt5-base $P-qt5-serialport $P-qt5-multimedia $P-qt5-tools $P-qt5-websockets \
             $P-qt5-activeqt $P-qt5-translations \
-            $P-fftw $P-boost $P-libusb
+            $P-fftw $P-boost $P-libusb $P-portaudio
 
       - name: Instalar OmniRig (WSJT-Z lo exige para compilar en Windows)
         shell: pwsh
@@ -73,7 +73,15 @@ jobs:
           echo "dumpcpp -> [$f]"
           test -n "$f"
 
+      - name: Cache de Hamlib
+        id: hamlibcache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/msys64/opt/hamlib
+          key: hamlib-4.6.5-ucrt64-v1
+
       - name: Compilar Hamlib 4.6.5 (MSYS2 no lo empaqueta)
+        if: steps.hamlibcache.outputs.cache-hit != 'true'
         run: |
           set -e
           pacman -S --needed --noconfirm make
@@ -83,17 +91,28 @@ jobs:
           # GCC 14+ convierte en error codigo antiguo de Hamlib (falta #include <assert.h>, etc.)
           export CFLAGS="-O2 -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion"
           sed -i 's|#include <windows.h>|#include <windows.h>\n#include <assert.h>|' lib/precise_time.c
-          ./configure --prefix=/ucrt64 --enable-shared --disable-static \
+          ./configure --prefix=/opt/hamlib --enable-shared --disable-static \
             --without-cxx-binding --without-readline --without-perl-binding \
             --without-python-binding --without-tcl-binding --without-lua-binding
           make -j4
           make install
-          pkg-config --modversion hamlib
-          ls /ucrt64/bin | grep -i -E "hamlib|rigctl"
+
+      - name: Activar Hamlib y herramientas Qt5
+        run: |
+          set -e
+          echo "PKG_CONFIG_PATH=/opt/hamlib/lib/pkgconfig" >> "$GITHUB_ENV"
+          echo "HAMLIB_PREFIX=$(cygpath -m /opt/hamlib)" >> "$GITHUB_ENV"
+          QT5BIN=$(dirname "$(pacman -Ql mingw-w64-ucrt-x86_64-qt5-base | awk '{print $2}' | grep -E '/qmake(-qt5)?\.exe$' | head -1)")
+          echo "QT5BIN=$QT5BIN" >> "$GITHUB_ENV"
+          echo "Qt5: $QT5BIN"; ls "$QT5BIN" | head -40
+          PKG_CONFIG_PATH=/opt/hamlib/lib/pkgconfig pkg-config --modversion hamlib
+          ls /opt/hamlib/bin
 
       - name: Configurar
         run: >-
+          PATH="/opt/hamlib/bin:$QT5BIN:$PATH"
           cmake -G Ninja -B build
+          -DCMAKE_PREFIX_PATH="$HAMLIB_PREFIX"
           -DCMAKE_BUILD_TYPE=Release
           -DCMAKE_INSTALL_PREFIX="$PWD/out/WSJT-Z-EA3EQ"
           -DWSJT_GENERATE_DOCS=OFF
@@ -102,23 +121,26 @@ jobs:
           -DDUMPCPP="$DUMPCPP"
 
       - name: Compilar
-        run: cmake --build build -j 4
+        run: PATH="/opt/hamlib/bin:$QT5BIN:$PATH" cmake --build build -j 4
 
       - name: Instalar en carpeta portable
-        run: cmake --install build
+        run: PATH="/opt/hamlib/bin:$QT5BIN:$PATH" cmake --install build
 
       - name: Anadir Qt y DLL de MSYS2
         run: |
           set -e
           B=out/WSJT-Z-EA3EQ/bin
-          windeployqt --release --no-compiler-runtime --no-translations "$B/wsjtx.exe" || true
-          # copiar todas las DLL de MinGW que necesiten los .exe
-          for exe in "$B"/*.exe; do
-            ldd "$exe" | awk '/mingw64/ {print $3}' | while read -r dll; do cp -n "$dll" "$B/" ; done
+          export PATH="/opt/hamlib/bin:$QT5BIN:$PATH"
+          "$QT5BIN/windeployqt.exe" --release --no-compiler-runtime --no-translations "$B/wsjtx.exe" \
+            || "$QT5BIN/windeployqt-qt5.exe" --release --no-compiler-runtime --no-translations "$B/wsjtx.exe"
+          # copiar todas las DLL de UCRT64 y de Hamlib que necesiten los .exe y las propias DLL (2 pasadas)
+          for pass in 1 2; do
+            for f in "$B"/*.exe "$B"/*.dll; do
+              ldd "$f" | awk '/ucrt64|hamlib/ {print $3}' | while read -r dll; do cp -n "$dll" "$B/" ; done
+            done
           done
-          for dll in "$B"/*.dll; do
-            ldd "$dll" | awk '/mingw64/ {print $3}' | while read -r d; do cp -n "$d" "$B/" ; done
-          done
+          # comprobacion: ninguna DLL sin resolver
+          if ldd "$B/wsjtx.exe" "$B/jt9.exe" | grep -i "not found"; then echo "Faltan DLL"; exit 1; fi
           ls "$B"
 
       - name: Leeme
