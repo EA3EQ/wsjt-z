@@ -59,6 +59,7 @@ contains
   ! default Fortran implementation which is thread safe using OpenMP
   !
   subroutine default_timer (dname, k)
+    use timer_private
 
     ! Times procedure number n between a call with k=0 (tstart) and with
     ! k=1 (tstop). Accumulates sums of these times in array ut (user time).
@@ -78,7 +79,6 @@ contains
     integer :: n,ndiv,ntrace=0
     !$ integer :: tid
     character(len=8) :: tname
-    include 'timer_common.inc'
 
     !$omp critical(timer)
     if(limtrace.lt.0) go to 999
@@ -244,10 +244,9 @@ contains
   subroutine init_timer (filename)
     use, intrinsic :: iso_c_binding, only: c_char
     use timer_module, only: timer
+    use timer_private
     implicit none
     character(len=*), optional, intent(in) :: filename
-    include 'timer_common.inc'
-    data level/0/, onlevel/11 * 0/
     if (present (filename)) then
        open (newunit=lu, file=filename, status='unknown')
     else

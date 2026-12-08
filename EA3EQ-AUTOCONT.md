@@ -23,6 +23,14 @@ sin contar las estaciones que te llaman a ti. El estado de la casilla se guarda 
 - `widgets/mainwindow.cpp`: guardar y leer la casilla, registrar quién nos llama, recordar a quién
   transmitimos, y la comprobación al final de cada periodo (`contFreeFreqCheck`).
 
+## Ajuste necesario para compilar con GCC 16 (no cambia el funcionamiento)
+El bloque `COMMON /timer_private/` de `lib/timer_common.inc` (variables `level` y `onlevel` del
+cronómetro interno del decodificador) es `threadprivate`. GCC 16 en Windows lo convierte en `.tls_common`,
+que el ensamblador no admite. Se ha sustituido por el módulo `lib/timer_private.f90`, con las mismas
+variables, también `threadprivate` e inicializadas a 0, y `use timer_private` en `timer_impl.f90`,
+`decoder.f90` y `map65_mmdec.f90`. Se ha comprobado con `ft8sim`: una grabación con 4 estaciones se
+decodifica igual con 1 y con 4 hilos.
+
 ## Compilación para Windows
 `.github/workflows/windows-ea3eq.yml` compila en GitHub Actions (MSYS2 / MinGW64, Qt5) y publica un
 **ZIP portable**, `WSJT-Z-EA3EQ-win64`: pestaña *Actions* → última ejecución → *Artifacts*.

@@ -21,9 +21,9 @@ subroutine multimode_decoder(ss,id2,params,nfsample)
        nincallthr,incall,msgincall,xdtincall,maskincallthr,ltxing,hisgrid
 
   use packjt77, only : lcommonft8b,ihash22var,calls12var,calls22var
+  use timer_private
 
   include 'jt9com.f90'
-  include 'timer_common.inc'
 
   type, extends(jt4_decoder) :: counting_jt4_decoder
      integer :: decoded

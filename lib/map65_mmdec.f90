@@ -4,9 +4,9 @@ subroutine map65_mmdec(nutc,id2,nqd,ntrperiod, nsubmode,nfa,nfb,nfqso,   &
   use prog_args
   use timer_module, only: timer
   use q65_decode
+  use timer_private
 
   include 'jt9com.f90'
-  include 'timer_common.inc'
 
   type, extends(q65_decoder) :: counting_q65_decoder
      integer :: decoded
