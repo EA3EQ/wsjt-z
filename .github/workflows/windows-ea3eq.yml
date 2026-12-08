@@ -60,6 +60,17 @@ jobs:
           pkg-config --modversion hamlib
           ls /ucrt64/bin | grep -i -E "hamlib|rigctl"
 
+      - name: Instalar OmniRig (WSJT-Z lo exige para compilar en Windows)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Invoke-WebRequest -UseBasicParsing 'http://www.dxatlas.com/OmniRig/Files/OmniRig.zip' -OutFile OmniRig.zip
+          Expand-Archive OmniRig.zip -DestinationPath OmniRigSetup -Force
+          Get-ChildItem -Recurse OmniRigSetup | Select-Object FullName
+          $exe = Get-ChildItem OmniRigSetup -Recurse -Filter *.exe | Select-Object -First 1
+          Start-Process $exe.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait
+          Get-ChildItem 'C:\Program Files (x86)\Afreet' -Recurse -ErrorAction SilentlyContinue | Select-Object FullName
+
       - name: Configurar
         run: >-
           cmake -G Ninja -B build
