@@ -64,7 +64,12 @@ jobs:
 
       - name: Comprobar OmniRig con dumpcpp (como hara CMake)
         run: |
-          f=$(dumpcpp -getfile '{4FE359C5-A58F-459D-BE95-CA559FB4F270}')
+          pacman -Ql mingw-w64-ucrt-x86_64-qt5-activeqt | grep -i -E "dumpcpp|/bin/" | head
+          D=$(pacman -Ql mingw-w64-ucrt-x86_64-qt5-activeqt | awk '{print $2}' | grep -i -E "/dumpcpp(-qt5)?(\.exe)?$" | head -1)
+          echo "DUMPCPP=$D"
+          echo "DUMPCPP=$D" >> "$GITHUB_ENV"
+          test -n "$D"
+          f=$("$D" -getfile '{4FE359C5-A58F-459D-BE95-CA559FB4F270}')
           echo "dumpcpp -> [$f]"
           test -n "$f"
 
@@ -94,6 +99,7 @@ jobs:
           -DWSJT_GENERATE_DOCS=OFF
           -DWSJT_SKIP_MANPAGES=ON
           -DWSJT_BUILD_UTILS=OFF
+          -DDUMPCPP="$DUMPCPP"
 
       - name: Compilar
         run: cmake --build build -j 4
