@@ -144,8 +144,11 @@ jobs:
           set -e
           B=out/WSJT-Z-EA3EQ/bin
           export PATH="/opt/hamlib/bin:$QT5BIN:$PATH"
-          "$QT5BIN/windeployqt.exe" --release --no-compiler-runtime --no-translations "$B/wsjtx.exe" \
-            || "$QT5BIN/windeployqt-qt5.exe" --release --no-compiler-runtime --no-translations "$B/wsjtx.exe"
+          # Qt ya lo copia "cmake --install" (bundle_fixup); windeployqt solo completa plugins.
+          # WSJT-Z no usa OpenGL: sin ANGLE ni opengl-sw.
+          WDQ="$QT5BIN/windeployqt-qt5.exe"; [ -x "$WDQ" ] || WDQ="$QT5BIN/windeployqt.exe"
+          "$WDQ" --release --no-compiler-runtime --no-translations --no-angle --no-opengl-sw "$B/wsjtx.exe" \
+            || echo "AVISO: windeployqt devolvio error; se sigue y se comprueban las DLL abajo"
           # copiar todas las DLL de UCRT64 y de Hamlib que necesiten los .exe y las propias DLL (2 pasadas)
           for pass in 1 2; do
             for f in "$B"/*.exe "$B"/*.dll; do
@@ -154,6 +157,8 @@ jobs:
           done
           # comprobacion: ninguna DLL sin resolver
           if ldd "$B/wsjtx.exe" "$B/jt9.exe" | grep -i "not found"; then echo "Faltan DLL"; exit 1; fi
+          test -f "$B/platforms/qwindows.dll" || test -f "$B/../plugins/platforms/qwindows.dll" || find out -name qwindows.dll | grep -q . || { echo "Falta qwindows.dll"; exit 1; }
+          find out -name qwindows.dll
           ls "$B"
 
       - name: Leeme
