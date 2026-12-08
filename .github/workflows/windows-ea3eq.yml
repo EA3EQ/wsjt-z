@@ -20,26 +20,27 @@ jobs:
 
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
-          install: >-
-            zip
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-gcc-fortran
-            mingw-w64-x86_64-cmake
-            mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-pkgconf
-            mingw-w64-x86_64-qt5-base
-            mingw-w64-x86_64-qt5-serialport
-            mingw-w64-x86_64-qt5-multimedia
-            mingw-w64-x86_64-qt5-tools
-            mingw-w64-x86_64-qt5-websockets
-            mingw-w64-x86_64-qt5-activeqt
-            mingw-w64-x86_64-qt5-translations
-            mingw-w64-x86_64-fftw
-            mingw-w64-x86_64-boost
-            mingw-w64-x86_64-hamlib
-            mingw-w64-x86_64-libusb
+          install: zip
+          pacboy: >-
+            gcc:p
+            gcc-fortran:p
+            cmake:p
+            ninja:p
+            pkgconf:p
+
+      - name: Paquetes disponibles (diagnostico)
+        run: pacman -Sl ucrt64 | grep -E " (mingw-w64-ucrt-x86_64-)(qt5|hamlib|libusb|fftw|boost)" | awk '{print $2, $3}'
+
+      - name: Instalar dependencias
+        run: |
+          set -e
+          P=mingw-w64-ucrt-x86_64
+          pacman -S --needed --noconfirm \
+            $P-qt5-base $P-qt5-serialport $P-qt5-multimedia $P-qt5-tools $P-qt5-websockets \
+            $P-qt5-activeqt $P-qt5-translations \
+            $P-fftw $P-boost $P-hamlib $P-libusb
 
       - name: Configurar
         run: >-
