@@ -114,6 +114,7 @@ jobs:
           echo "Qt5: $QT5BIN"; ls "$QT5BIN" | head -40
           PKG_CONFIG_PATH=/opt/hamlib/lib/pkgconfig pkg-config --modversion hamlib
           ls /opt/hamlib/bin
+          echo "FFTW:"; ls /ucrt64/lib | grep -i fftw3f
 
       - name: Configurar
         run: >-

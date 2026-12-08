@@ -88,6 +88,20 @@ foreach (_lib ${_libraries})
 endforeach (_lib ${_libraries})
 
 # Search for the header file.
+# EA3EQ: en Windows el FFTW oficial lleva los hilos dentro de la DLL principal, pero
+# MSYS2 los separa en libfftw3f_threads. Si existe, se anade (si no, todo queda igual).
+if (WIN32 AND _use_threads)
+  foreach (_lib ${_libraries})
+    string (TOUPPER ${_lib} _LIB)
+    find_library (${_LIB}_THREADS_LIBRARY NAMES ${_lib}_threads ${_lib}_threads-3
+      HINTS ${FFTW3_ROOT_DIR} PATH_SUFFIXES lib)
+    mark_as_advanced (${_LIB}_THREADS_LIBRARY)
+    if (${_LIB}_THREADS_LIBRARY)
+      list (INSERT FFTW3_LIBRARIES 0 ${${_LIB}_THREADS_LIBRARY})
+    endif ()
+  endforeach ()
+endif ()
+
 find_path (FFTW3_INCLUDE_DIR fftw3.h 
   HINTS ${FFTW3_ROOT_DIR} PATH_SUFFIXES include)
 mark_as_advanced (FFTW3_INCLUDE_DIR)
