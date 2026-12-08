@@ -118,6 +118,8 @@ jobs:
           -DWSJT_GENERATE_DOCS=OFF
           -DWSJT_SKIP_MANPAGES=ON
           -DWSJT_BUILD_UTILS=OFF
+          -DWSJT_BUILD_MAP65=OFF
+          -DWSJT_BUILD_QMAP=OFF
           -DDUMPCPP="$DUMPCPP"
           -DDUMPCPP_Executable="$DUMPCPP"
 

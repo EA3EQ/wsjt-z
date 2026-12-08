@@ -31,6 +31,11 @@ variables, también `threadprivate` e inicializadas a 0, y `use timer_private` e
 `decoder.f90` y `map65_mmdec.f90`. Se ha comprobado con `ft8sim`: una grabación con 4 estaciones se
 decodifica igual con 1 y con 4 hilos.
 
+## MAP65 y QMAP (programas de EME) no se incluyen en el ZIP
+Con GCC 16, MAP65 no compila (usa `NFFT` sin declarar en `map65/libm65/decode0.f90`). Se han añadido
+dos opciones a `CMakeLists.txt`, `WSJT_BUILD_MAP65` y `WSJT_BUILD_QMAP`, activadas por defecto, y la
+compilación de Windows de esta rama las desactiva. No afectan a WSJT-Z (FT8, FT4, FT2, JT, WSPR).
+
 ## Compilación para Windows
 `.github/workflows/windows-ea3eq.yml` compila en GitHub Actions (MSYS2 / MinGW64, Qt5) y publica un
 **ZIP portable**, `WSJT-Z-EA3EQ-win64`: pestaña *Actions* → última ejecución → *Artifacts*.
