@@ -119,6 +119,7 @@ jobs:
           -DWSJT_SKIP_MANPAGES=ON
           -DWSJT_BUILD_UTILS=OFF
           -DDUMPCPP="$DUMPCPP"
+          -DDUMPCPP_Executable="$DUMPCPP"
 
       - name: Compilar
         run: PATH="/opt/hamlib/bin:$QT5BIN:$PATH" cmake --build build -j 4
