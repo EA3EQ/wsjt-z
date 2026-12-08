@@ -178,3 +178,33 @@ jobs:
         with:
           name: WSJT-Z-EA3EQ-win64
           path: out/WSJT-Z-EA3EQ-win64.zip
+
+  release:
+    # Publica el ZIP como "Release" del fork: enlace de descarga fijo y sencillo.
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: WSJT-Z-EA3EQ-win64
+          path: .
+
+      - name: Publicar Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notas.md <<'TXT'
+          **WSJT-Z 2.0.21 (SQ9FVE) + casilla «Cont.» (Auto continuo) de EA3EQ**, compilado para Windows de 64 bits.
+
+          - ZIP portable: no se instala ni toca el WSJT-Z instalado. Descomprimir y abrir `bin\wsjtx.exe`.
+          - Usa la misma configuración que el WSJT-Z de siempre: **no abrir los dos a la vez**.
+          - Qué hace «Cont.»: ver `EA3EQ-AUTOCONT.md` en la rama `ea3eq-autocont`.
+          - No incluye MAP65 ni QMAP (programas de EME).
+
+          Código fuente: rama `ea3eq-autocont` de este repositorio (GPLv3).
+          TXT
+          gh release delete ea3eq-autocont --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create ea3eq-autocont WSJT-Z-EA3EQ-win64.zip -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "WSJT-Z 2.0.21 + Auto continuo (EA3EQ)" --notes-file notas.md
