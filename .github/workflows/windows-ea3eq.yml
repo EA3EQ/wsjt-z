@@ -40,7 +40,22 @@ jobs:
           pacman -S --needed --noconfirm \
             $P-qt5-base $P-qt5-serialport $P-qt5-multimedia $P-qt5-tools $P-qt5-websockets \
             $P-qt5-activeqt $P-qt5-translations \
-            $P-fftw $P-boost $P-hamlib $P-libusb
+            $P-fftw $P-boost $P-libusb
+
+      - name: Compilar Hamlib 4.6.5 (MSYS2 no lo empaqueta)
+        run: |
+          set -e
+          pacman -S --needed --noconfirm make
+          curl -fsSL -o hamlib.tar.gz https://github.com/Hamlib/Hamlib/releases/download/4.6.5/hamlib-4.6.5.tar.gz
+          tar xf hamlib.tar.gz
+          cd hamlib-4.6.5
+          ./configure --prefix=/ucrt64 --enable-shared --disable-static \
+            --without-cxx-binding --without-readline --without-perl-binding \
+            --without-python-binding --without-tcl-binding --without-lua-binding
+          make -j4
+          make install
+          pkg-config --modversion hamlib
+          ls /ucrt64/bin | grep -i -E "hamlib|rigctl"
 
       - name: Configurar
         run: >-
