@@ -73,9 +73,9 @@ jobs:
           echo "dumpcpp -> [$f]"
           test -n "$f"
 
-      - name: Cache de Hamlib
+      - name: Cache de Hamlib (restaurar)
         id: hamlibcache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/msys64/opt/hamlib
           key: hamlib-4.6.5-ucrt64-v1
@@ -96,6 +96,13 @@ jobs:
             --without-python-binding --without-tcl-binding --without-lua-binding
           make -j4
           make install
+
+      - name: Cache de Hamlib (guardar ya, aunque falle lo siguiente)
+        if: steps.hamlibcache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/msys64/opt/hamlib
+          key: hamlib-4.6.5-ucrt64-v1
 
       - name: Activar Hamlib y herramientas Qt5
         run: |

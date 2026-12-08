@@ -252,7 +252,8 @@ int OmniRigTransceiver::do_start ()
         {
           throw_qstring (tr ("OmniRig: don't know how to set rig frequency"));
         }
-      switch (rig_->GetRxFrequency () - test_frequency)
+      // EA3EQ: diferencia con signo; los case negativos no compilan con un valor sin signo (GCC 16)
+      switch (static_cast<long long> (rig_->GetRxFrequency ()) - static_cast<long long> (test_frequency))
         {
         case -5: resolution = -1; break;  // 10Hz truncated
         case 5: resolution = 1; break;    // 10Hz rounded
