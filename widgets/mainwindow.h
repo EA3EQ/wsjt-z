@@ -386,6 +386,8 @@ private slots:
     void addContSlot(int freq);
     bool isContSlotFree(int f);
     void contFreeFreqCheck();
+    int  findPreferredFreeFreq();
+    bool setPreferredFreeFreq();
     bool isSlotFree(int f);
     void addSlot(int freq);
     void on_pb_FreeFreq_clicked();

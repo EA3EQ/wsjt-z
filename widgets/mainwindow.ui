@@ -4517,7 +4517,7 @@ list. The list can be maintained in Settings (F2).</string>
             <item>
              <widget class="QCheckBox" name="cbFreeFreqCont">
               <property name="toolTip">
-               <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Auto continuo (EA3EQ)&lt;/b&gt;: al final de cada periodo comprueba si una estaci&#243;n que NO te llama est&#225; en tu frecuencia de TX y, si es as&#237;, te mueve al hueco libre m&#225;s cercano (rango Narrow/Wide de los ajustes WSJT-Z).&lt;/p&gt;&lt;p&gt;Nunca se mueve: mientras transmites, si alguien te est&#225; llamando, ni desde la primera transmisi&#243;n al indicativo de DX Call hasta que el QSO acaba.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+               <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Auto continuo (EA3EQ)&lt;/b&gt;: al final de cada periodo comprueba si una estaci&#243;n que NO te llama est&#225; en tu frecuencia de TX y, si es as&#237;, te mueve a un hueco libre: primero en la zona preferida 1200-1800 Hz (lo m&#225;s cerca posible de 1500 Hz) y, si est&#225; llena, al hueco libre m&#225;s cercano (rango Narrow/Wide de los ajustes WSJT-Z). Si est&#225;s fuera de la zona y hay hueco en ella, tambi&#233;n te lleva dentro. Con Cont. marcado, el bot&#243;n Auto usa la misma preferencia.&lt;/p&gt;&lt;p&gt;Nunca se mueve: mientras transmites, si alguien te est&#225; llamando, ni desde la primera transmisi&#243;n al indicativo de DX Call hasta que el QSO acaba.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
               </property>
               <property name="text">
                <string>Cont.</string>

@@ -8,7 +8,8 @@ Con «Cont.» marcada, al final de cada periodo (nunca mientras transmites):
 
 | Situación | Comportamiento |
 |---|---|
-| Llamando CQ y una estación **que no te llama** se pone en tu frecuencia de TX | Se mueve al hueco libre más cercano (rango Narrow/Wide de *Ajustes → WSJT-Z*) |
+| Llamando CQ y una estación **que no te llama** se pone en tu frecuencia de TX | Se mueve a un hueco libre: primero en la **zona preferida 1200–1800 Hz**, lo más cerca de 1500 Hz; si está llena, al hueco libre más cercano (rango Narrow/Wide de *Ajustes → WSJT-Z*) |
+| Estás libre pero fuera de la zona preferida (y sin QSO en curso) | Entra en la zona si hay hueco; si no, se queda donde está |
 | Alguien contesta a tu CQ | No se mueve |
 | Cazando un DX, antes de la primera transmisión a él | Busca hueco libre si te pisan |
 | Desde la primera transmisión a ese DX | Frecuencia fija hasta que acaba el QSO (DX Call se vacía o cambia) |
@@ -16,6 +17,13 @@ Con «Cont.» marcada, al final de cada periodo (nunca mientras transmites):
 Usa la misma función de búsqueda que el botón Auto de WSJT-Z (si tu frecuencia está libre, no se mueve;
 si no, el hueco libre más cercano, con ±50 Hz en FT8). La ocupación se mide con los 3 últimos periodos,
 sin contar las estaciones que te llaman a ti. El estado de la casilla se guarda con la configuración.
+
+## Zona preferida (1200–1800 Hz, punto ideal 1500 Hz)
+Es el centro plano del filtro de datos de 2400 Hz centrado en 1500 Hz. Además, los armónicos de tonos por
+encima de unos 1500 Hz caen por encima de 3000 Hz y el filtro de la radio los elimina; los de tonos bajos
+(por ejemplo, 800 Hz → 1600 y 2400 Hz) caerían dentro de la banda transmitida. La búsqueda va desde 1500
+hacia fuera en pasos de 10 Hz y exige ±50 Hz libres (±80 en FT4, ±160 en FT2). Con «Cont.» marcado, el
+botón **Auto** usa la misma preferencia; sin marcar, funciona como en el WSJT-Z original.
 
 ## Ficheros cambiados
 - `widgets/mainwindow.ui`: la casilla `cbFreeFreqCont`.

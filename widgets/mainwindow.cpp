@@ -16249,6 +16249,9 @@ bool MainWindow::isSlotFree(int f) {
 
 
 // ---------------------------------------------------------------- EA3EQ Auto continuo
+static int constexpr kPrefFreqLo = 1200;     // zona preferida de TX (Hz de audio)
+static int constexpr kPrefFreqHi = 1800;
+static int constexpr kPrefFreqIdeal = 1500;  // punto ideal
 void MainWindow::addContSlot(int freq) {
   if (m_contSlots.isEmpty ()) m_contSlots.prepend (QVector<int> ());
   m_contSlots[0].prepend (freq);
@@ -16288,15 +16291,57 @@ void MainWindow::contFreeFreqCheck() {
     m_contLockCall.clear ();                                        // QSO terminado
   }
   int const cur = ui->TxFreqSpinBox->value ();
-  if (isContSlotFree (cur)) return;                                 // nadie nos pisa
-  if (setFreeFreq ()) {
-    if (m_zdebug) log ("AutoCont: pisada en " + QString::number (cur) + " -> "
-                       + QString::number (ui->TxFreqSpinBox->value ()));
+  if (!isContSlotFree (cur)) {                                      // nos pisa alguien que no nos llama
+    if (setPreferredFreeFreq ()) {
+      if (m_zdebug) log ("AutoCont: pisada en " + QString::number (cur) + " -> "
+                         + QString::number (ui->TxFreqSpinBox->value ()));
+    }
+    return;
+  }
+  // libre pero fuera de la zona preferida: entrar en ella si hay hueco (sin plan de reserva)
+  if (cur < kPrefFreqLo || cur > kPrefFreqHi) {
+    int const f = findPreferredFreeFreq ();
+    if (f > 0) {
+      ui->TxFreqSpinBox->setValue (f);
+      on_TxFreqSpinBox_valueChanged (ui->TxFreqSpinBox->value ());
+      if (m_zdebug) log ("AutoCont: a zona preferida " + QString::number (cur) + " -> " + QString::number (f));
+    }
   }
 }
 
+// Zona preferida (EA3EQ, opcion A): centro plano del filtro de datos y armonicos fuera de banda.
+// Busca desde el punto ideal hacia fuera (1500, 1490, 1510, 1480...) dentro de la zona.
+int MainWindow::findPreferredFreeFreq() {
+  if (busySlots.size () < 2) return 0;
+  for (int d = 0; d <= kPrefFreqHi - kPrefFreqLo; d += 10) {
+    int const lo = kPrefFreqIdeal - d, hi = kPrefFreqIdeal + d;
+    if (lo >= kPrefFreqLo && isSlotFree (lo)) return lo;
+    if (d && hi <= kPrefFreqHi && isSlotFree (hi)) return hi;
+  }
+  return 0;
+}
+
+// Primero la zona preferida; si esta llena, la busqueda normal de WSJT-Z (Narrow/Wide).
+bool MainWindow::setPreferredFreeFreq() {
+  int const cur = ui->TxFreqSpinBox->value ();
+  if (cur >= kPrefFreqLo && cur <= kPrefFreqHi && busySlots.size () >= 2 && isSlotFree (cur)) {
+    return true;                                                    // ya estamos en un buen sitio
+  }
+  int const f = findPreferredFreeFreq ();
+  if (f > 0) {
+    ui->TxFreqSpinBox->setValue (f);
+    on_TxFreqSpinBox_valueChanged (ui->TxFreqSpinBox->value ());
+    if (m_zdebug) log ("Zona preferida: " + QString::number (f));
+    return true;
+  }
+  if (m_zdebug) log ("Zona preferida llena: busqueda normal");
+  return setFreeFreq ();
+}
+
 void MainWindow::on_pb_FreeFreq_clicked() {
-    setFreeFreq();
+    // EA3EQ: con "Cont." marcado, Auto busca primero en la zona preferida
+    if (ui->cbFreeFreqCont->isChecked ()) setPreferredFreeFreq ();
+    else setFreeFreq();
     addSlot(ui->TxFreqSpinBox->value());
 }
 
