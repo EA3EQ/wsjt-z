@@ -42,6 +42,15 @@ jobs:
             $P-qt5-activeqt $P-qt5-translations \
             $P-fftw $P-boost $P-libusb $P-portaudio
 
+      - name: Prueba del patron de mensajes HRD con GCC 16 (EA3EQ)
+        run: |
+          g++ --version | head -1
+          echo "--- sin -fno-lifetime-dse (informativo):"
+          g++ -O3 -std=gnu++11 -w ea3eq-tests/hrd_lifetime_test.cpp -o t1.exe && ./t1.exe || echo ">> falla sin la opcion"
+          echo "--- con -fno-lifetime-dse (debe salir OK):"
+          g++ -O3 -fno-lifetime-dse -std=gnu++11 -w ea3eq-tests/hrd_lifetime_test.cpp -o t2.exe
+          ./t2.exe
+
       - name: Instalar OmniRig (WSJT-Z lo exige para compilar en Windows)
         shell: pwsh
         run: |
@@ -122,7 +131,7 @@ jobs:
           cmake -G Ninja -B build
           -DCMAKE_PREFIX_PATH="$HAMLIB_PREFIX"
           -DCMAKE_BUILD_TYPE=Release
-          -DCMAKE_CXX_FLAGS_RELEASE="-O3 -DNDEBUG -Wno-error"
+          -DCMAKE_CXX_FLAGS_RELEASE="-O3 -DNDEBUG -Wno-error -fno-lifetime-dse"
           -DCMAKE_C_FLAGS_RELEASE="-O3 -DNDEBUG -Wno-error"
           -DCMAKE_INSTALL_PREFIX="$PWD/out/WSJT-Z-EA3EQ"
           -DWSJT_GENERATE_DOCS=OFF

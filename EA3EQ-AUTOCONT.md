@@ -36,6 +36,13 @@ Con GCC 16, MAP65 no compila (usa `NFFT` sin declarar en `map65/libm65/decode0.f
 dos opciones a `CMakeLists.txt`, `WSJT_BUILD_MAP65` y `WSJT_BUILD_QMAP`, activadas por defecto, y la
 compilación de Windows de esta rama las desactiva. No afectan a WSJT-Z (FT8, FT4, FT2, JT, WSPR).
 
+## Ham Radio Deluxe y GCC 16: opción -fno-lifetime-dse
+`HRDTransceiver.cpp` escribe la cabecera de cada mensaje (tamaño y números «mágicos») dentro de un
+`operator new` propio, antes de que empiece la vida del objeto. GCC 16 con `-O3` aplica `-flifetime-dse`
+y descarta esas escrituras: HRD recibe cabeceras basura, no contesta y WSJT-Z se queda esperando
+(frecuencia a 0 y el proceso no se cierra). La compilación de Windows usa `-fno-lifetime-dse` en C++.
+`ea3eq-tests/hrd_lifetime_test.cpp` reproduce el patrón y se ejecuta en cada compilación.
+
 ## Compilación para Windows
 `.github/workflows/windows-ea3eq.yml` compila en GitHub Actions (MSYS2 / MinGW64, Qt5) y publica un
 **ZIP portable**, `WSJT-Z-EA3EQ-win64`: pestaña *Actions* → última ejecución → *Artifacts*.
